@@ -31,7 +31,7 @@ esac
 HOST="claude"
 LOCAL_INSTALL=0
 SKILL_PREFIX=1
-SKILL_PREFIX_FLAG=0
+SKILL_PREFIX_FLAG=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) [ -z "$2" ] && echo "Missing value for --host (expected claude, codex, kiro, or auto)" >&2 && exit 1; HOST="$2"; shift 2 ;;
@@ -58,29 +58,6 @@ if [ "$SKILL_PREFIX_FLAG" -eq 0 ]; then
     SKILL_PREFIX=1
   elif [ "$_saved_prefix" = "false" ]; then
     SKILL_PREFIX=0
-  else
-    # No saved preference — prompt interactively (or default flat for non-TTY)
-    if [ -t 0 ]; then
-      echo ""
-      echo "Skill naming: how should gstack skills appear?"
-      echo ""
-      echo "  1) Short names: /qa, /ship, /review"
-      echo "     Recommended. Clean and fast to type."
-      echo ""
-      echo "  2) Namespaced: /gstack-qa, /gstack-ship, /gstack-review"
-      echo "     Use this if you run other skill packs alongside gstack to avoid conflicts."
-      echo ""
-      printf "Choice [1/2] (default: 1, auto-selects in 10s): "
-      read -t 10 -r _prefix_choice </dev/tty 2>/dev/null || _prefix_choice=""
-      case "$_prefix_choice" in
-        2) SKILL_PREFIX=1 ;;
-        *) SKILL_PREFIX=0 ;;
-      esac
-    else
-      SKILL_PREFIX=0
-    fi
-    # Save the choice for future runs
-    "$GSTACK_CONFIG" set skill_prefix "$([ "$SKILL_PREFIX" -eq 1 ] && echo true || echo false)" 2>/dev/null || true
   fi
 else
   # Flag was passed explicitly — persist the choice
@@ -678,9 +655,5 @@ if [ "$INSTALL_CODEX" -eq 1 ]; then
   create_agents_sidecar "$SOURCE_GSTACK_DIR"
 fi
 
-# 8. First-time welcome + legacy cleanup
-if [ ! -f "$HOME/.gstack/.welcome-seen" ]; then
-  echo "  Welcome! Run /gstack-upgrade anytime to stay current."
-  touch "$HOME/.gstack/.welcome-seen"
-fi
+# 8. Done
 rm -f /tmp/gstack-latest-version
