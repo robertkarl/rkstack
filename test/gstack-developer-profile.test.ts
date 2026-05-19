@@ -103,7 +103,6 @@ describe('gstack-developer-profile --migrate', () => {
         mode: 'builder',
         project_slug: 'alpha',
         signals: ['taste', 'agency'],
-        resources_shown: ['https://a.example'],
         topics: ['onboarding'],
         design_doc: '/tmp/a.md',
         assignment: 'watch 3 users',
@@ -113,7 +112,6 @@ describe('gstack-developer-profile --migrate', () => {
         mode: 'startup',
         project_slug: 'beta',
         signals: ['named_users', 'pushback', 'taste'],
-        resources_shown: ['https://b.example'],
         topics: ['fit'],
         design_doc: '/tmp/b.md',
         assignment: 'interview 5',
@@ -123,7 +121,6 @@ describe('gstack-developer-profile --migrate', () => {
         mode: 'builder',
         project_slug: 'alpha',
         signals: ['agency'],
-        resources_shown: [],
         topics: ['iter'],
         design_doc: '/tmp/c.md',
         assignment: 'ship v1',
@@ -137,7 +134,6 @@ describe('gstack-developer-profile --migrate', () => {
     const p = readProfile() as {
       sessions: Array<{ project_slug: string; signals: string[] }>;
       signals_accumulated: Record<string, number>;
-      resources_shown: string[];
       topics: string[];
     };
 
@@ -147,7 +143,6 @@ describe('gstack-developer-profile --migrate', () => {
     expect(p.signals_accumulated.agency).toBe(2);
     expect(p.signals_accumulated.named_users).toBe(1);
     expect(p.signals_accumulated.pushback).toBe(1);
-    expect(p.resources_shown.length).toBe(2);
     expect(p.topics.length).toBe(3);
   });
 

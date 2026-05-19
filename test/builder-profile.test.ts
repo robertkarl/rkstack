@@ -41,7 +41,6 @@ function makeEntry(overrides: Partial<{
   signals: string[];
   design_doc: string;
   assignment: string;
-  resources_shown: string[];
   topics: string[];
 }> = {}): object {
   return {
@@ -52,7 +51,6 @@ function makeEntry(overrides: Partial<{
     signals: [],
     design_doc: '',
     assignment: '',
-    resources_shown: [],
     topics: [],
     ...overrides,
   };
@@ -74,8 +72,6 @@ describe('gstack-builder-profile', () => {
       expect(r['TIER']).toBe('introduction');
       expect(r['TOTAL_SIGNAL_COUNT']).toBe('0');
       expect(r['CROSS_PROJECT']).toBe('false');
-      expect(r['NUDGE_ELIGIBLE']).toBe('false');
-      expect(r['RESOURCES_SHOWN_COUNT']).toBe('0');
     });
 
     test('empty profile file → introduction tier', () => {
@@ -195,76 +191,6 @@ describe('gstack-builder-profile', () => {
       writeProfile([makeEntry()]);
       const r = runProfile();
       expect(r['CROSS_PROJECT']).toBe('false');
-    });
-  });
-
-  describe('nudge eligibility', () => {
-    test('3+ builder sessions with 5+ signals → eligible', () => {
-      writeProfile([
-        makeEntry({ mode: 'builder', signal_count: 2, signals: ['taste', 'agency'] }),
-        makeEntry({ mode: 'builder', signal_count: 2, signals: ['named_users', 'pushback'], date: '2026-04-02T00:00:00Z' }),
-        makeEntry({ mode: 'builder', signal_count: 1, signals: ['domain_expertise'], date: '2026-04-03T00:00:00Z' }),
-      ]);
-      const r = runProfile();
-      expect(r['NUDGE_ELIGIBLE']).toBe('true');
-    });
-
-    test('startup mode only → not eligible', () => {
-      writeProfile([
-        makeEntry({ mode: 'startup', signal_count: 3, signals: ['a', 'b', 'c'] }),
-        makeEntry({ mode: 'startup', signal_count: 3, signals: ['d', 'e', 'f'], date: '2026-04-02T00:00:00Z' }),
-        makeEntry({ mode: 'startup', signal_count: 3, signals: ['g', 'h', 'i'], date: '2026-04-03T00:00:00Z' }),
-      ]);
-      const r = runProfile();
-      expect(r['NUDGE_ELIGIBLE']).toBe('false');
-    });
-
-    test('builder mode but <5 signals → not eligible', () => {
-      writeProfile([
-        makeEntry({ mode: 'builder', signal_count: 1, signals: ['taste'] }),
-        makeEntry({ mode: 'builder', signal_count: 1, signals: ['agency'], date: '2026-04-02T00:00:00Z' }),
-        makeEntry({ mode: 'builder', signal_count: 1, signals: ['pushback'], date: '2026-04-03T00:00:00Z' }),
-      ]);
-      const r = runProfile();
-      expect(r['NUDGE_ELIGIBLE']).toBe('false');
-    });
-
-    test('<3 builder sessions → not eligible even with enough signals', () => {
-      writeProfile([
-        makeEntry({ mode: 'builder', signal_count: 3, signals: ['a', 'b', 'c'] }),
-        makeEntry({ mode: 'builder', signal_count: 3, signals: ['d', 'e', 'f'], date: '2026-04-02T00:00:00Z' }),
-      ]);
-      const r = runProfile();
-      expect(r['NUDGE_ELIGIBLE']).toBe('false');
-    });
-  });
-
-  describe('resource dedup', () => {
-    test('aggregates resources across sessions', () => {
-      writeProfile([
-        makeEntry({ resources_shown: ['https://url1.com', 'https://url2.com'] }),
-        makeEntry({ resources_shown: ['https://url2.com', 'https://url3.com'], date: '2026-04-02T00:00:00Z' }),
-      ]);
-      const r = runProfile();
-      expect(r['RESOURCES_SHOWN_COUNT']).toBe('3');
-      expect(r['RESOURCES_SHOWN']).toContain('https://url1.com');
-      expect(r['RESOURCES_SHOWN']).toContain('https://url2.com');
-      expect(r['RESOURCES_SHOWN']).toContain('https://url3.com');
-    });
-
-    test('deduplicates identical URLs', () => {
-      writeProfile([
-        makeEntry({ resources_shown: ['https://same.com'] }),
-        makeEntry({ resources_shown: ['https://same.com'], date: '2026-04-02T00:00:00Z' }),
-      ]);
-      const r = runProfile();
-      expect(r['RESOURCES_SHOWN_COUNT']).toBe('1');
-    });
-
-    test('empty resources → count 0', () => {
-      writeProfile([makeEntry()]);
-      const r = runProfile();
-      expect(r['RESOURCES_SHOWN_COUNT']).toBe('0');
     });
   });
 
